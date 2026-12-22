@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Event{% else %}Create Event{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>{% if mode == 'edit' %}Edit Sports Event{% else %}Create New Sports Event{% endif %}</h1>
+    <p>{% if mode == 'edit' %}Update schedule, venue, pricing, or capacity. Seat availability adjusts automatically.{% else %}Publish a new match or tournament directly to Amazon DynamoDB.{% endif %}</p>
+  </div>
+</div>
+
+<div class="container" style="max-width:740px;">
+  <div class="card">
+    <div class="card-body" style="padding:1.85rem;">
+      <form method="POST" action="{% if mode == 'edit' %}{{ url_for('organizer.edit_event', event_id=event.event_id) }}{% else %}{{ url_for('organizer.create_event') }}{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label for="title" class="form-label">Event Name / Title</label>
+          <input type="text" id="title" name="title" value="{{ event.get('title', '') }}" class="form-control" placeholder="e.g., Champions Derby: Metro FC vs Harbor United" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sport_type" class="form-label">Sport Category</label>
+            <select id="sport_type" name="sport_type" class="form-control" required>
+              <option value="">Select a sport...</option>
+              {% for sport in sport_types %}
+                <option value="{{ sport }}" {% if event.get('sport_type') == sport %}selected{% endif %}>{{ sport }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="date" class="form-label">Date &amp; Time</label>
+            <input type="datetime-local" id="date" name="date" value="{{ (event.get('date', '') | string)[:16] }}" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="venue" class="form-label">Stadium / Venue</label>
+          <input type="text" id="venue" name="venue" value="{{ event.get('venue', '') }}" class="form-control" placeholder="e.g., Apex National Stadium, Gate A" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="total_seats" class="form-label">Total Seats Capacity</label>
+            <input type="number" id="total_seats" name="total_seats" value="{{ event.get('total_seats', '') }}" class="form-control" min="1" max="200000" required>
+            {% if mode == 'edit' %}
+              <span class="form-hint">Cannot be reduced below the number of already-sold tickets.</span>
+            {% endif %}
+          </div>
+          <div class="form-group">
+            <label for="price" class="form-label">Ticket Price (USD)</label>
+            <input type="number" id="price" name="price" value="{{ event.get('price', '') }}" class="form-control" min="0" step="0.01" placeholder="49.99" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="description" class="form-label">Event Description <span class="text-soft">(optional)</span></label>
+          <textarea id="description" name="description" rows="4" class="form-control" placeholder="Share match highlights, gate opening times, or fan perks...">{{ event.get('description', '') }}</textarea>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1.5rem;">
+          <button type="submit" class="btn btn-primary btn-lg">
+            {% if mode == 'edit' %}Save Event Changes{% else %}Publish Event{% endif %}
+          </button>
+          <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

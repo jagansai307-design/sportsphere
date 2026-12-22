@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Account Profile</h1>
+    <p>Manage your SportSphere account details and role information.</p>
+  </div>
+</div>
+
+<div class="container" style="max-width:680px;">
+  <div class="card">
+    <div class="card-header">
+      <h3>Profile Details</h3>
+      <span class="badge {% if user.role == 'admin' %}badge-danger{% elif user.role == 'organizer' %}badge-info{% else %}badge-success{% endif %}">{{ user.role }}</span>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('auth.profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label">User ID</label>
+          <input type="text" class="form-control mono" value="{{ user.user_id }}" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-control" value="{{ user.email }}" disabled>
+          <span class="form-hint">Email addresses are linked to your unique account index.</span>
+        </div>
+        <div class="form-group">
+          <label for="name" class="form-label">Display Name</label>
+          <input type="text" id="name" name="name" value="{{ user.name }}" class="form-control" required minlength="2">
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

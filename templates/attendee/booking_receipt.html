@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Ticket Receipt {{ booking.booking_id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-3">
+  <div class="no-print mb-2" style="max-width:720px;margin:0 auto 1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+    <a href="{{ url_for('attendee.booking_history') }}" class="btn btn-outline btn-sm">&larr; Back to Bookings</a>
+    <button type="button" onclick="window.print()" class="btn btn-dark btn-sm">Print / Save PDF</button>
+  </div>
+
+  <div class="receipt-card">
+    <div class="receipt-top">
+      <div>
+        <div style="font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;color:#fdba74;font-weight:700;margin-bottom:0.35rem;">
+          SportSphere Digital E-Ticket
+        </div>
+        <h1>{{ event.title if event else 'Sports Event' }}</h1>
+        <div style="color:#cbd5e1;font-size:0.92rem;">
+          {% if event %}{{ event.sport_type }} &middot; {{ event.venue }}{% else %}Event ID: {{ booking.event_id }}{% endif %}
+        </div>
+      </div>
+      <div>
+        {% if booking.booking_status == 'CONFIRMED' %}
+          <span class="badge badge-success" style="font-size:0.82rem;padding:0.35rem 0.85rem;">Confirmed</span>
+        {% else %}
+          <span class="badge badge-danger" style="font-size:0.82rem;padding:0.35rem 0.85rem;">{{ booking.booking_status }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-body" style="padding:2rem;">
+      <div class="receipt-grid">
+        <div class="receipt-field">
+          <div class="label">Booking ID</div>
+          <div class="val mono">{{ booking.booking_id }}</div>
+        </div>
+        <div class="receipt-field">
+          <div class="label">Booked At</div>
+          <div class="val">{{ booking.timestamp | pretty_date }}</div>
+        </div>
+        <div class="receipt-field">
+          <div class="label">Attendee Name</div>
+          <div class="val">{{ attendee.name }}</div>
+        </div>
+        <div class="receipt-field">
+          <div class="label">Attendee Email</div>
+          <div class="val">{{ attendee.email }}</div>
+        </div>
+        <div class="receipt-field">
+          <div class="label">Event Date &amp; Time</div>
+          <div class="val">{{ event.date | pretty_date if event else 'TBA' }}</div>
+        </div>
+        <div class="receipt-field">
+          <div class="label">Venue</div>
+          <div class="val">{{ event.venue if event else 'TBA' }}</div>
+        </div>
+      </div>
+
+      <div class="order-summary">
+        <div class="order-row">
+          <span>Tickets Reserved</span>
+          <span><strong>{{ booking.tickets_count }}</strong></span>
+        </div>
+        {% if event %}
+          <div class="order-row">
+            <span>Unit Price</span>
+            <span>{{ event.price | currency }}</span>
+          </div>
+        {% endif %}
+        <div class="order-row total">
+          <span>Total Amount</span>
+          <span>{{ booking.total_amount | currency }}</span>
+        </div>
+      </div>
+
+      <p class="text-soft mb-0" style="font-size:0.84rem;text-align:center;">
+        Present this Booking ID at the stadium gate for verification. Automated alerts are delivered via Amazon SNS when configured.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

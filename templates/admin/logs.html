@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}System Health &amp; Logs | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>System Health &amp; Activity Logs</h1>
+      <p>Live AWS connectivity diagnostics, runtime metadata, and audit trail.</p>
+    </div>
+    <a href="{{ url_for('main.health') }}" class="btn btn-ghost-light btn-sm" target="_blank">JSON /health Endpoint &nearr;</a>
+  </div>
+</div>
+
+<div class="container">
+  <nav class="subnav" aria-label="Admin navigation">
+    <a href="{{ url_for('admin.dashboard') }}">Overview</a>
+    <a href="{{ url_for('admin.users') }}">Users</a>
+    <a href="{{ url_for('admin.events') }}">Events</a>
+    <a href="{{ url_for('admin.bookings') }}">Bookings</a>
+    <a href="{{ url_for('admin.logs') }}" class="active">Health &amp; Logs</a>
+  </nav>
+
+  <div class="health-grid">
+    <div class="card">
+      <div class="card-header">
+        <h3>Runtime Environment</h3>
+        <span class="badge badge-info">{{ runtime_info.flask_env }}</span>
+      </div>
+      <div class="card-body">
+        <div class="health-item"><span class="text-muted">Python</span><strong>{{ runtime_info.python_version }}</strong></div>
+        <div class="health-item"><span class="text-muted">AWS Region</span><strong>{{ runtime_info.aws_region }}</strong></div>
+        <div class="health-item"><span class="text-muted">DynamoDB Auth</span><strong>{{ runtime_info.dynamodb_mode }}</strong></div>
+        <div class="health-item"><span class="text-muted">SNS Topic Set</span><strong>{{ 'Yes' if runtime_info.sns_configured else 'No' }}</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Service Connectivity</h3>
+        <span class="badge {% if db_health.healthy %}badge-success{% else %}badge-danger{% endif %}">DB: {{ db_health.status }}</span>
+      </div>
+      <div class="card-body">
+        <div class="health-item"><span class="text-muted">DynamoDB Latency</span><strong>{{ db_health.latency_ms }} ms</strong></div>
+        <div class="health-item">
+          <span class="text-muted">Amazon SNS</span>
+          <span class="badge {% if sns_health.healthy %}badge-success{% elif not sns_health.configured %}badge-warning{% else %}badge-danger{% endif %}">{{ sns_health.status }}</span>
+        </div>
+        <p class="text-soft mt-1 mb-0" style="font-size:0.82rem;">{{ db_health.detail }}</p>
+      </div>
+    </div>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin.logs') }}" class="filter-bar">
+    <select name="category" class="form-control" style="max-width:190px;">
+      <option value="all" {% if selected_category == 'all' %}selected{% endif %}>All Categories</option>
+      {% for cat in ('auth', 'booking', 'event', 'admin', 'security', 'system') %}
+        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat | capitalize }}</option>
+      {% endfor %}
+    </select>
+    <select name="level" class="form-control" style="max-width:170px;">
+      <option value="all" {% if selected_level == 'all' %}selected{% endif %}>All Levels</option>
+      {% for lvl in ('INFO', 'WARNING', 'ERROR') %}
+        <option value="{{ lvl }}" {% if selected_level == lvl %}selected{% endif %}>{{ lvl }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Filter Logs</button>
+    <a href="{{ url_for('admin.logs') }}" class="btn btn-outline">Reset</a>
+    <div style="margin-left:auto;display:flex;gap:0.45rem;flex-wrap:wrap;">
+      <span class="badge badge-info">INFO: {{ log_summary.INFO }}</span>
+      <span class="badge badge-warning">WARN: {{ log_summary.WARNING }}</span>
+      <span class="badge badge-danger">ERR: {{ log_summary.ERROR }}</span>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Audit Trail ({{ logs | length }})</h3>
+      <span class="text-soft" style="font-size:0.82rem;">Also streamed to stdout / journald / CloudWatch Logs</span>
+    </div>
+    {% if logs %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Level</th>
+              <th>Category</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Target</th>
+              <th>IP</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in logs %}
+              <tr>
+                <td class="mono" style="white-space:nowrap;">{{ entry.timestamp }}</td>
+                <td><span class="badge {% if entry.level == 'ERROR' %}badge-danger{% elif entry.level == 'WARNING' %}badge-warning{% else %}badge-info{% endif %}">{{ entry.level }}</span></td>
+                <td><span class="badge badge-neutral">{{ entry.category }}</span></td>
+                <td class="mono">{{ entry.action }}</td>
+                <td>{{ entry.actor_email }}</td>
+                <td class="mono">{{ entry.target }}</td>
+                <td class="mono">{{ entry.ip_address }}</td>
+                <td style="font-size:0.84rem;">{{ entry.details }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No matching log entries.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

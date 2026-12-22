@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="event-banner {{ sport_badge_class(event.sport_type) }}" style="padding:2.75rem 0;border-radius:0;">
+  <div class="container">
+    <a href="{{ url_for('main.events') }}" style="color:rgba(255,255,255,0.88);font-size:0.88rem;display:inline-block;margin-bottom:0.85rem;">&larr; Back to all events</a>
+    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+      <span class="sport-tag">{{ event.sport_type }}</span>
+      {% if event.available_seats | int == 0 %}
+        <span class="badge badge-danger">Sold Out</span>
+      {% elif sold_pct >= 80 %}
+        <span class="badge badge-warning">Selling Fast</span>
+      {% else %}
+        <span class="badge badge-success">Tickets Available</span>
+      {% endif %}
+    </div>
+    <h1 style="color:#fff;font-size:clamp(1.75rem,3.5vw,2.5rem);margin-bottom:0.5rem;">{{ event.title }}</h1>
+    <div style="display:flex;flex-wrap:wrap;gap:1.5rem;color:rgba(255,255,255,0.92);font-size:0.96rem;">
+      <span>&#128197; {{ event.date | pretty_date }}</span>
+      <span>&#128205; {{ event.venue }}</span>
+      <span>&#128100; Hosted by {{ organizer_name }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="container mt-3">
+  <div class="detail-grid">
+    <div>
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3>Event Overview</h3>
+          <span class="mono text-soft">ID: {{ event.event_id }}</span>
+        </div>
+        <div class="card-body">
+          <p style="font-size:1rem;color:var(--ink-muted);">
+            {{ event.description or "Join us live for an unforgettable sporting atmosphere featuring real-time digital ticketing and instant gate access." }}
+          </p>
+
+          <div class="kpi-grid mt-2 mb-0" style="grid-template-columns:repeat(3,1fr);">
+            <div style="background:var(--surface-subtle);padding:0.95rem;border-radius:var(--radius-sm);border:1px solid var(--border);">
+              <div class="kpi-label">Total Capacity</div>
+              <div class="kpi-value" style="font-size:1.45rem;">{{ event.total_seats }}</div>
+            </div>
+            <div style="background:var(--surface-subtle);padding:0.95rem;border-radius:var(--radius-sm);border:1px solid var(--border);">
+              <div class="kpi-label">Tickets Sold</div>
+              <div class="kpi-value" style="font-size:1.45rem;">{{ sold_seats }}</div>
+            </div>
+            <div style="background:var(--surface-subtle);padding:0.95rem;border-radius:var(--radius-sm);border:1px solid var(--border);">
+              <div class="kpi-label">Seats Remaining</div>
+              <div class="kpi-value" style="font-size:1.45rem;color:{% if event.available_seats|int == 0 %}var(--danger){% else %}var(--success-dark){% endif %};">
+                {{ event.available_seats }}
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <div class="seat-meter-label">
+              <span>Live Venue Occupancy</span>
+              <span>{{ sold_pct }}% filled</span>
+            </div>
+            <div class="progress" style="height:10px;">
+              <div class="progress-bar {% if event.available_seats|int == 0 %}full{% elif sold_pct >= 75 %}warn{% endif %}" style="width:{{ sold_pct }}%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Ticket &amp; Notification Details</h3>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;gap:0.65rem;font-size:0.92rem;color:var(--ink-muted);">
+            <div>&#10003; <strong>Atomic Seat Reservation:</strong> DynamoDB conditional transactions prevent double-booking or overselling.</div>
+            <div>&#10003; <strong>Instant Confirmation:</strong> An Amazon SNS alert with your Booking ID and venue details is dispatched automatically.</div>
+            <div>&#10003; <strong>Flexible Cancellation:</strong> Cancel anytime from My Bookings to release seats back to the stadium pool.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="booking-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3>Reserve Tickets</h3>
+          <span style="font-family:var(--font-display);font-size:1.25rem;font-weight:800;color:var(--primary-hover);" id="unit-price" data-price="{{ event.price }}">
+            {{ event.price | currency }}
+          </span>
+        </div>
+        <div class="card-body">
+          {% if event.available_seats | int == 0 %}
+            <div class="alert alert-danger mb-0">
+              <span>This event is currently sold out. Check back later in case seats are released.</span>
+            </div>
+          {% elif not current_user %}
+            <p class="text-muted" style="font-size:0.92rem;">Sign in or create an attendee account to book tickets and receive instant SNS confirmations.</p>
+            <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary btn-block mt-1">Sign In to Book</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-outline btn-block mt-1">Create Account</a>
+          {% else %}
+            <form method="POST" action="{{ url_for('attendee.book_tickets', event_id=event.event_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-group">
+                <label for="tickets_count" class="form-label">Number of Tickets</label>
+                <input
+                  type="number"
+                  id="tickets_count"
+                  name="tickets_count"
+                  class="form-control"
+                  min="1"
+                  max="{{ max_bookable }}"
+                  value="1"
+                  required
+                >
+                <span class="form-hint">Max {{ max_bookable }} ticket(s) available for this order.</span>
+              </div>
+
+              <div class="order-summary">
+                <div class="order-row">
+                  <span>Price per ticket</span>
+                  <span>{{ event.price | currency }}</span>
+                </div>
+                <div class="order-row">
+                  <span>Quantity</span>
+                  <span id="summary-qty">1 ticket</span>
+                </div>
+                <div class="order-row total">
+                  <span>Total Amount</span>
+                  <span id="summary-total">{{ event.price | currency }}</span>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block btn-lg">Confirm &amp; Book Tickets</button>
+              <p class="text-soft mt-1 mb-0" style="font-size:0.78rem;text-align:center;">
+                Total is always verified server-side against live event pricing.
+              </p>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if current_user and (current_user.role == 'admin' or current_user.user_id == event.organizer_id) %}
+        <div class="card mt-2">
+          <div class="card-body" style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <a href="{{ url_for('organizer.edit_event', event_id=event.event_id) }}" class="btn btn-outline btn-sm" style="flex:1;">Edit Event</a>
+            <a href="{{ url_for('organizer.event_bookings', event_id=event.event_id) }}" class="btn btn-dark btn-sm" style="flex:1;">Sales Report</a>
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

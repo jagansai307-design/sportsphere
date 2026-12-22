@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>My Bookings</h1>
+      <p>Track all your confirmed stadium tickets, digital receipts, and cancellations.</p>
+    </div>
+    <a href="{{ url_for('main.events') }}" class="btn btn-primary">Browse More Events</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Active Bookings</div>
+      <div class="kpi-value">{{ confirmed_count }}</div>
+      <div class="kpi-sub">Confirmed reservations</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Tickets Held</div>
+      <div class="kpi-value">{{ total_tickets }}</div>
+      <div class="kpi-sub">Across upcoming events</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Spent</div>
+      <div class="kpi-value">{{ total_spent | currency }}</div>
+      <div class="kpi-sub">Confirmed orders only</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Booking History</h3>
+      <span class="text-soft" style="font-size:0.85rem;">{{ bookings | length }} total record{{ '' if bookings | length == 1 else 's' }}</span>
+    </div>
+
+    {% if bookings %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Event</th>
+              <th>Event Date</th>
+              <th>Tickets</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in bookings %}
+              {% set b = row.booking %}
+              {% set evt = row.event %}
+              <tr>
+                <td class="mono">{{ b.booking_id }}</td>
+                <td>
+                  {% if evt %}
+                    <a href="{{ url_for('main.event_detail', event_id=evt.event_id) }}" style="font-weight:600;color:var(--ink);">{{ evt.title }}</a>
+                    <div class="text-soft" style="font-size:0.8rem;">{{ evt.venue }}</div>
+                  {% else %}
+                    <span class="text-muted">Event removed ({{ b.event_id }})</span>
+                  {% endif %}
+                </td>
+                <td>{% if evt %}{{ evt.date | short_date }}{% else %}-{% endif %}</td>
+                <td><strong>{{ b.tickets_count }}</strong></td>
+                <td><strong>{{ b.total_amount | currency }}</strong></td>
+                <td>
+                  {% if b.booking_status == 'CONFIRMED' %}
+                    <span class="badge badge-success">Confirmed</span>
+                  {% else %}
+                    <span class="badge badge-danger">{{ b.booking_status }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-right">
+                  <div class="table-actions" style="justify-content:flex-end;">
+                    <a href="{{ url_for('attendee.booking_receipt', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">Receipt</a>
+                    {% if b.booking_status == 'CONFIRMED' %}
+                      <form method="POST" action="{{ url_for('attendee.cancel_booking', booking_id=b.booking_id) }}" class="inline-form" data-confirm="Cancel this booking and release your seats back to availability?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No bookings yet</h3>
+        <p>Explore upcoming matches and reserve your first seat in seconds.</p>
+        <a href="{{ url_for('main.events') }}" class="btn btn-primary mt-1">Find Events</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

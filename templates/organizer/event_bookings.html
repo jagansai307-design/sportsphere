@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Sales Report: {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>Sales &amp; Attendance Report</h1>
+      <p>{{ event.title }} &middot; {{ event.date | pretty_date }} &middot; {{ event.venue }}</p>
+    </div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <a href="{{ url_for('organizer.edit_event', event_id=event.event_id) }}" class="btn btn-ghost-light btn-sm">Edit Event</a>
+      <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-primary btn-sm">&larr; Back to Studio</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Capacity</div>
+      <div class="kpi-value">{{ event.total_seats }}</div>
+      <div class="kpi-sub">{{ event.available_seats }} remaining</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Confirmed Tickets</div>
+      <div class="kpi-value">{{ confirmed_tickets }}</div>
+      <div class="kpi-sub">{{ sold_seats }} seats currently held</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Occupancy</div>
+      <div class="kpi-value">{{ occupancy }}%</div>
+      <div class="progress mt-1">
+        <div class="progress-bar {% if event.available_seats|int == 0 %}full{% elif occupancy >= 75 %}warn{% endif %}" style="width:{{ occupancy }}%;"></div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Event Revenue</div>
+      <div class="kpi-value" style="color:var(--success-dark);">{{ total_revenue | currency }}</div>
+      <div class="kpi-sub">{{ event.price | currency }} per ticket</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Attendee Bookings</h3>
+      <span class="text-soft" style="font-size:0.85rem;">{{ rows | length }} order{{ '' if rows | length == 1 else 's' }}</span>
+    </div>
+    {% if rows %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Attendee</th>
+              <th>Tickets</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+              <th class="text-right">Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              {% set b = row.booking %}
+              {% set u = row.attendee %}
+              <tr>
+                <td class="mono">{{ b.booking_id }}</td>
+                <td>
+                  <strong>{{ u.name if u else b.user_id }}</strong>
+                  {% if u %}<div class="text-soft" style="font-size:0.8rem;">{{ u.email }}</div>{% endif %}
+                </td>
+                <td><strong>{{ b.tickets_count }}</strong></td>
+                <td><strong>{{ b.total_amount | currency }}</strong></td>
+                <td>
+                  <span class="badge {% if b.booking_status == 'CONFIRMED' %}badge-success{% else %}badge-danger{% endif %}">{{ b.booking_status }}</span>
+                </td>
+                <td style="font-size:0.84rem;">{{ b.timestamp | pretty_date }}</td>
+                <td class="text-right">
+                  <a href="{{ url_for('attendee.booking_receipt', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">View</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No tickets sold yet</h3>
+        <p>Once attendees reserve seats for this event, live orders will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

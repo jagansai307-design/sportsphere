@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Manage Events | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>All Platform Events</h1>
+      <p>Moderate and monitor every sports event across all organizers.</p>
+    </div>
+    <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary">+ Create Event</a>
+  </div>
+</div>
+
+<div class="container">
+  <nav class="subnav" aria-label="Admin navigation">
+    <a href="{{ url_for('admin.dashboard') }}">Overview</a>
+    <a href="{{ url_for('admin.users') }}">Users</a>
+    <a href="{{ url_for('admin.events') }}" class="active">Events ({{ rows | length }})</a>
+    <a href="{{ url_for('admin.bookings') }}">Bookings</a>
+    <a href="{{ url_for('admin.logs') }}">Health &amp; Logs</a>
+  </nav>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Event Catalog Oversight</h3>
+    </div>
+    {% if rows %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Organizer</th>
+              <th>Date</th>
+              <th>Price</th>
+              <th>Seats Sold</th>
+              <th>Occupancy</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              {% set evt = row.event %}
+              {% set org = row.organizer %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('main.event_detail', event_id=evt.event_id) }}" style="font-weight:700;color:var(--ink);">{{ evt.title }}</a>
+                  <div class="text-soft" style="font-size:0.8rem;">{{ evt.sport_type }} &middot; {{ evt.venue }}</div>
+                </td>
+                <td>{{ org.name if org else evt.organizer_id }}</td>
+                <td>{{ evt.date | short_date }}</td>
+                <td>{{ evt.price | currency }}</td>
+                <td><strong>{{ row.sold }}</strong> / {{ evt.total_seats }}</td>
+                <td><span class="badge {% if row.occupancy >= 75 %}badge-warning{% elif row.occupancy > 0 %}badge-success{% else %}badge-neutral{% endif %}">{{ row.occupancy }}%</span></td>
+                <td class="text-right">
+                  <div class="table-actions" style="justify-content:flex-end;">
+                    <a href="{{ url_for('organizer.event_bookings', event_id=evt.event_id) }}" class="btn btn-dark btn-sm">Sales</a>
+                    <a href="{{ url_for('organizer.edit_event', event_id=evt.event_id) }}" class="btn btn-outline btn-sm">Edit</a>
+                    <form method="POST" action="{{ url_for('organizer.delete_event', event_id=evt.event_id) }}" class="inline-form" data-confirm="Delete event '{{ evt.title }}'?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="redirect_to" value="admin">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No events found in DynamoDB.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Upcoming Events{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>Upcoming Sports Events</h1>
+      <p>Live seat availability synced directly from Amazon DynamoDB.</p>
+    </div>
+    {% if current_user and current_user.role in ('organizer', 'admin') %}
+      <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary">+ Create Event</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="container">
+  <form method="GET" action="{{ url_for('main.events') }}" class="filter-bar">
+    <input
+      type="search"
+      name="q"
+      value="{{ search_query }}"
+      placeholder="Search by event title, venue, or sport..."
+      class="form-control search-input"
+      aria-label="Search events"
+    >
+    <select name="sport" class="form-control" style="max-width:200px;" aria-label="Filter by sport">
+      <option value="all" {% if selected_sport == 'all' %}selected{% endif %}>All Sports</option>
+      {% for sport in sport_types %}
+        <option value="{{ sport }}" {% if selected_sport|lower == sport|lower %}selected{% endif %}>{{ sport }}</option>
+      {% endfor %}
+    </select>
+    <label class="checkbox-inline">
+      <input type="checkbox" name="available" value="1" {% if only_available %}checked{% endif %}>
+      Available only
+    </label>
+    <button type="submit" class="btn btn-primary">Apply Filters</button>
+    {% if search_query or selected_sport != 'all' or only_available %}
+      <a href="{{ url_for('main.events') }}" class="btn btn-outline">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if events %}
+    <p class="text-soft mb-2" style="font-size:0.88rem;">Showing <strong>{{ events | length }}</strong> event{{ '' if events | length == 1 else 's' }}</p>
+    <div class="events-grid">
+      {% for event in events %}
+        {% set capacity = event.total_seats | int %}
+        {% set avail = event.available_seats | int %}
+        {% set sold = [capacity - avail, 0] | max %}
+        {% set pct = ((sold / capacity) * 100) if capacity > 0 else 0 %}
+        <article class="event-card">
+          <div class="event-banner {{ sport_badge_class(event.sport_type) }}">
+            <span class="sport-tag">{{ event.sport_type }}</span>
+            <span class="price-tag">{{ event.price | currency }}</span>
+          </div>
+          <div class="event-body">
+            <h3 class="event-title">
+              <a href="{{ url_for('main.event_detail', event_id=event.event_id) }}">{{ event.title }}</a>
+            </h3>
+            <div class="event-meta">
+              <div class="event-meta-row">&#128197; {{ event.date | pretty_date }}</div>
+              <div class="event-meta-row">&#128205; {{ event.venue }}</div>
+            </div>
+            {% if event.description %}
+              <p class="text-muted" style="font-size:0.86rem;margin-bottom:0.85rem;">
+                {{ event.description[:110] }}{% if event.description|length > 110 %}...{% endif %}
+              </p>
+            {% endif %}
+            <div class="seat-meter">
+              <div class="seat-meter-label">
+                <span>{% if avail == 0 %}Sold Out{% elif avail <= 10 %}Only {{ avail }} left!{% else %}Available{% endif %}</span>
+                <span>{{ avail }} / {{ capacity }} seats</span>
+              </div>
+              <div class="progress">
+                <div class="progress-bar {% if avail == 0 %}full{% elif pct >= 75 %}warn{% endif %}" style="width: {{ pct | round(1) }}%;"></div>
+              </div>
+              <div class="event-footer">
+                <span class="mono text-soft">{{ event.event_id }}</span>
+                <a href="{{ url_for('main.event_detail', event_id=event.event_id) }}" class="btn btn-dark btn-sm">
+                  {% if avail > 0 %}Book Now{% else %}Details{% endif %}
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <h3>No matching events found</h3>
+      <p>Try adjusting your search keywords or clearing your sport filter.</p>
+      <a href="{{ url_for('main.events') }}" class="btn btn-outline mt-1">Show All Events</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

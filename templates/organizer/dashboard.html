@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Organizer Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>Organizer Studio</h1>
+      <p>Create sports events, adjust seating, and track live ticket sales &amp; attendance.</p>
+    </div>
+    <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary">+ Create New Event</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Managed Events</div>
+      <div class="kpi-value">{{ total_events }}</div>
+      <div class="kpi-sub">Active in catalog</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Tickets Sold</div>
+      <div class="kpi-value">{{ "{:,}".format(total_sold) }}</div>
+      <div class="kpi-sub">of {{ "{:,}".format(total_capacity) }} total seats</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Occupancy</div>
+      <div class="kpi-value">{{ overall_occupancy }}%</div>
+      <div class="kpi-sub">Live venue fill rate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Gross Revenue</div>
+      <div class="kpi-value" style="color:var(--success-dark);">{{ total_revenue | currency }}</div>
+      <div class="kpi-sub">Confirmed bookings</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Event Performance &amp; Management</h3>
+      <span class="text-soft" style="font-size:0.85rem;">Sorted by event date</span>
+    </div>
+
+    {% if event_rows %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Date</th>
+              <th>Price</th>
+              <th>Seats Sold</th>
+              <th>Occupancy</th>
+              <th>Revenue</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in event_rows %}
+              {% set evt = row.event %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('main.event_detail', event_id=evt.event_id) }}" style="font-weight:700;color:var(--ink);">{{ evt.title }}</a>
+                  <div class="text-soft" style="font-size:0.8rem;">{{ evt.sport_type }} &middot; {{ evt.venue }}</div>
+                </td>
+                <td>{{ evt.date | short_date }}</td>
+                <td>{{ evt.price | currency }}</td>
+                <td><strong>{{ row.sold }}</strong> / {{ evt.total_seats }}</td>
+                <td style="min-width:130px;">
+                  <div style="font-size:0.78rem;font-weight:600;margin-bottom:0.25rem;">{{ row.occupancy }}%</div>
+                  <div class="progress">
+                    <div class="progress-bar {% if evt.available_seats|int == 0 %}full{% elif row.occupancy >= 75 %}warn{% endif %}" style="width:{{ row.occupancy }}%;"></div>
+                  </div>
+                </td>
+                <td><strong>{{ row.revenue | currency }}</strong></td>
+                <td class="text-right">
+                  <div class="table-actions" style="justify-content:flex-end;">
+                    <a href="{{ url_for('organizer.event_bookings', event_id=evt.event_id) }}" class="btn btn-dark btn-sm">Sales ({{ row.booking_count }})</a>
+                    <a href="{{ url_for('organizer.edit_event', event_id=evt.event_id) }}" class="btn btn-outline btn-sm">Edit</a>
+                    <form method="POST" action="{{ url_for('organizer.delete_event', event_id=evt.event_id) }}" class="inline-form" data-confirm="Permanently delete '{{ evt.title }}'? This cannot be undone.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No events created yet</h3>
+        <p>Launch your first sports event to start tracking live seat sales.</p>
+        <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary mt-1">+ Create Event</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

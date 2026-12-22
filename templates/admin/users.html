@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Manage Users | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>User Management</h1>
+    <p>Inspect accounts, adjust role-based permissions, and maintain platform security.</p>
+  </div>
+</div>
+
+<div class="container">
+  <nav class="subnav" aria-label="Admin navigation">
+    <a href="{{ url_for('admin.dashboard') }}">Overview</a>
+    <a href="{{ url_for('admin.users') }}" class="active">Users ({{ users | length }})</a>
+    <a href="{{ url_for('admin.events') }}">Events</a>
+    <a href="{{ url_for('admin.bookings') }}">Bookings</a>
+    <a href="{{ url_for('admin.logs') }}">Health &amp; Logs</a>
+  </nav>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>All Registered Accounts</h3>
+      <span class="text-soft" style="font-size:0.85rem;">Role changes take effect on next sign-in</span>
+    </div>
+    {% if users %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Current Role</th>
+              <th>Update Role</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td class="mono">{{ u.user_id }}</td>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.email }}</td>
+                <td>
+                  <span class="badge {% if u.role == 'admin' %}badge-danger{% elif u.role == 'organizer' %}badge-info{% else %}badge-success{% endif %}">{{ u.role }}</span>
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin.update_role', user_id=u.user_id) }}" style="display:flex;gap:0.4rem;align-items:center;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="role" class="form-control" style="padding:0.35rem 0.6rem;font-size:0.84rem;max-width:130px;" {% if u.user_id == current_user.user_id %}disabled{% endif %}>
+                      {% for r in roles %}
+                        <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r | capitalize }}</option>
+                      {% endfor %}
+                    </select>
+                    {% if u.user_id != current_user.user_id %}
+                      <button type="submit" class="btn btn-outline btn-sm">Save</button>
+                    {% else %}
+                      <span class="text-soft" style="font-size:0.78rem;">You</span>
+                    {% endif %}
+                  </form>
+                </td>
+                <td class="text-right">
+                  {% if u.user_id != current_user.user_id %}
+                    <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.user_id) }}" class="inline-form" data-confirm="Remove user '{{ u.email }}' permanently?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                    </form>
+                  {% else %}
+                    <span class="text-soft" style="font-size:0.8rem;">Protected</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No users found.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

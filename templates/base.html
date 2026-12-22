@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %} | {{ app_name }}</title>
+  <meta name="description" content="SportSphere: Cloud-Based Sports Event Management and Ticketing Platform powered by Flask, Amazon DynamoDB, and Amazon SNS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3a14.5 14.5 0 0 0 0 18"></path>
+            <path d="M3 12h18"></path>
+          </svg>
+        </span>
+        Sport<span class="accent">Sphere</span>
+      </a>
+
+      <button class="nav-toggle" type="button" data-nav-toggle aria-label="Toggle menu" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="nav-menu-mobile" data-nav-menu>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="{{ url_for('main.events') }}" class="nav-link {% if request.endpoint in ('main.events', 'main.event_detail') %}active{% endif %}">Events</a>
+          {% if current_user %}
+            <a href="{{ url_for('attendee.booking_history') }}" class="nav-link {% if request.endpoint in ('attendee.booking_history', 'attendee.booking_receipt') %}active{% endif %}">My Bookings</a>
+            {% if current_user.role in ('organizer', 'admin') %}
+              <a href="{{ url_for('organizer.dashboard') }}" class="nav-link {% if request.blueprint == 'organizer' %}active{% endif %}">Organizer Studio</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+              <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.blueprint == 'admin' %}active{% endif %}">Admin Console</a>
+            {% endif %}
+          {% endif %}
+        </nav>
+
+        <div class="nav-actions">
+          {% if current_user %}
+            <a href="{{ url_for('auth.profile') }}" class="user-pill">
+              <span>{{ current_user.name }}</span>
+              <span class="role-chip {{ current_user.role }}">{{ current_user.role }}</span>
+            </a>
+            <form action="{{ url_for('auth.logout') }}" method="POST" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-ghost-light btn-sm">Sign Out</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-ghost-light btn-sm">Sign In</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container flash-container" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="alert-close" data-alert-close aria-label="Dismiss">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:#fff;">SportSphere</strong> &mdash; Cloud-Based Sports Event Management &amp; Ticketing Platform
+        <div style="font-size:0.78rem;margin-top:0.2rem;color:#64748b;">
+          Powered by Python Flask &middot; Amazon DynamoDB &middot; Amazon SNS &middot; Region: {{ aws_region }}
+        </div>
+      </div>
+      <div style="display:flex;gap:1.15rem;flex-wrap:wrap;">
+        <a href="{{ url_for('main.events') }}">Browse Events</a>
+        <a href="{{ url_for('main.health') }}">System Health</a>
+        <span>&copy; {{ current_year }} SportSphere</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

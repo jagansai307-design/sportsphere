@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Live Sports Events &amp; Ticketing{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-eyebrow">Cloud-Native Sports Ticketing</span>
+      <h1>Book Every <span class="highlight">Big Match</span> in Real Time.</h1>
+      <p class="lead">
+        Discover upcoming stadium events, lock in seats atomically with zero overselling,
+        and receive instant booking confirmation alerts powered by Amazon DynamoDB and Amazon SNS.
+      </p>
+      <div class="hero-ctas">
+        <a href="{{ url_for('main.events') }}" class="btn btn-primary btn-lg">Explore Upcoming Events</a>
+        {% if not current_user %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-ghost-light btn-lg">Create Free Account</a>
+        {% elif current_user.role in ('organizer', 'admin') %}
+          <a href="{{ url_for('organizer.create_event') }}" class="btn btn-ghost-light btn-lg">+ Host New Event</a>
+        {% else %}
+          <a href="{{ url_for('attendee.booking_history') }}" class="btn btn-ghost-light btn-lg">View My Tickets</a>
+        {% endif %}
+      </div>
+      <div class="hero-trust">
+        <span>&#10003; Atomic seat updates</span>
+        <span>&#10003; Instant SNS email alerts</span>
+        <span>&#10003; IAM Role-secured AWS backend</span>
+      </div>
+    </div>
+
+    <div class="hero-stats-card">
+      <div class="hero-stats-title">
+        <span>Platform Snapshot</span>
+        <span class="live-dot">{% if db_warning %}Offline Preview{% else %}Live DynamoDB{% endif %}</span>
+      </div>
+      <div class="hero-stat-list">
+        <div class="hero-stat-item">
+          <div>
+            <div class="value">{{ total_events }}</div>
+            <div class="label">Active Sporting Events</div>
+          </div>
+          <span class="badge badge-info">Upcoming</span>
+        </div>
+        <div class="hero-stat-item">
+          <div>
+            <div class="value">{{ "{:,}".format(total_available_seats) }}</div>
+            <div class="label">Seats Available Now</div>
+          </div>
+          <span class="badge badge-success">Real-Time</span>
+        </div>
+        <div class="hero-stat-item">
+          <div>
+            <div class="value">{{ total_sports }}</div>
+            <div class="label">Sport Categories</div>
+          </div>
+          <span class="badge badge-warning">Multi-Sport</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Featured Upcoming Events</h2>
+        <p>Handpicked matches with live seat counts synced straight from Amazon DynamoDB.</p>
+      </div>
+      <a href="{{ url_for('main.events') }}" class="btn btn-outline">View All Events &rarr;</a>
+    </div>
+
+    {% if featured_events %}
+      <div class="events-grid">
+        {% for event in featured_events %}
+          {% set capacity = event.total_seats | int %}
+          {% set avail = event.available_seats | int %}
+          {% set sold = [capacity - avail, 0] | max %}
+          {% set pct = ((sold / capacity) * 100) if capacity > 0 else 0 %}
+          <article class="event-card">
+            <div class="event-banner {{ sport_badge_class(event.sport_type) }}">
+              <span class="sport-tag">{{ event.sport_type }}</span>
+              <span class="price-tag">{{ event.price | currency }}</span>
+            </div>
+            <div class="event-body">
+              <h3 class="event-title">
+                <a href="{{ url_for('main.event_detail', event_id=event.event_id) }}">{{ event.title }}</a>
+              </h3>
+              <div class="event-meta">
+                <div class="event-meta-row">&#128197; {{ event.date | pretty_date }}</div>
+                <div class="event-meta-row">&#128205; {{ event.venue }}</div>
+              </div>
+              <div class="seat-meter">
+                <div class="seat-meter-label">
+                  <span>
+                    {% if avail == 0 %}
+                      Sold Out
+                    {% elif pct >= 80 %}
+                      Selling Fast
+                    {% else %}
+                      Seats Open
+                    {% endif %}
+                  </span>
+                  <span>{{ avail }} / {{ capacity }} left</span>
+                </div>
+                <div class="progress">
+                  <div class="progress-bar {% if avail == 0 %}full{% elif pct >= 75 %}warn{% endif %}" style="width: {{ pct | round(1) }}%;"></div>
+                </div>
+                <div class="event-footer">
+                  <span class="text-soft" style="font-size:0.8rem;">{{ sold }} booked</span>
+                  <a href="{{ url_for('main.event_detail', event_id=event.event_id) }}" class="btn btn-dark btn-sm">
+                    {% if avail > 0 %}Book Tickets{% else %}View Details{% endif %}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card empty-state">
+        <h3>No upcoming events yet</h3>
+        <p>Run <code>python db_init.py</code> to seed sample sports events, or sign in as an organizer to publish your first event.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" style="background:#ffffff;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Built for Fans, Organizers &amp; Administrators</h2>
+        <p>Clean role-based workflows backed by resilient AWS cloud primitives.</p>
+      </div>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">&#127915;</div>
+        <h3>For Attendees</h3>
+        <p>Filter matches by sport, inspect live seat availability, reserve tickets atomically, and get instant Amazon SNS confirmation alerts.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon blue">&#128202;</div>
+        <h3>For Organizers</h3>
+        <p>Launch, update, and manage stadium events with real-time ticket sales metrics, occupancy tracking, and attendee rosters.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon green">&#128737;</div>
+        <h3>For Administrators</h3>
+        <p>Centralized command console to manage user roles, oversee events and bookings, and inspect AWS health &amp; activity logs.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon slate">&#9729;</div>
+        <h3>AWS Best Practices</h3>
+        <p>Zero hardcoded keys using IAM Roles, DynamoDB transactional writes to prevent overselling, and least-privilege access policies.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

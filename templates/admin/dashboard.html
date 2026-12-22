@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Admin Console{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>Administrator Console</h1>
+      <p>Platform-wide oversight of users, events, bookings, AWS health, and audit activity.</p>
+    </div>
+    <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary">+ Create Event</a>
+  </div>
+</div>
+
+<div class="container">
+  <nav class="subnav" aria-label="Admin navigation">
+    <a href="{{ url_for('admin.dashboard') }}" class="active">Overview</a>
+    <a href="{{ url_for('admin.users') }}">Users ({{ total_users }})</a>
+    <a href="{{ url_for('admin.events') }}">Events ({{ total_events }})</a>
+    <a href="{{ url_for('admin.bookings') }}">Bookings ({{ total_bookings }})</a>
+    <a href="{{ url_for('admin.logs') }}">Health &amp; Logs</a>
+  </nav>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Registered Users</div>
+      <div class="kpi-value">{{ total_users }}</div>
+      <div class="kpi-sub">{{ role_counts.attendee }} attendees &middot; {{ role_counts.organizer }} organizers &middot; {{ role_counts.admin }} admins</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Events</div>
+      <div class="kpi-value">{{ total_events }}</div>
+      <div class="kpi-sub">Avg occupancy: {{ avg_occupancy }}%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Confirmed Bookings</div>
+      <div class="kpi-value">{{ confirmed_bookings }}</div>
+      <div class="kpi-sub">{{ tickets_sold }} total tickets issued</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Gross Revenue</div>
+      <div class="kpi-value" style="color:var(--success-dark);">{{ total_revenue | currency }}</div>
+      <div class="kpi-sub">All confirmed transactions</div>
+    </div>
+  </div>
+
+  <div class="health-grid">
+    <div class="card">
+      <div class="card-header">
+        <h3>Amazon DynamoDB Status</h3>
+        <span class="badge {% if db_health.healthy %}badge-success{% else %}badge-danger{% endif %}">{{ db_health.status }}</span>
+      </div>
+      <div class="card-body">
+        <div class="health-item">
+          <span class="text-muted">Region / Mode</span>
+          <strong>{{ db_health.region }} ({{ db_health.endpoint }})</strong>
+        </div>
+        <div class="health-item">
+          <span class="text-muted">Check Latency</span>
+          <strong>{{ db_health.latency_ms }} ms</strong>
+        </div>
+        {% for tname, info in db_health.tables.items() %}
+          <div class="health-item">
+            <span class="mono">{{ tname }}</span>
+            <span class="badge {% if info.healthy %}badge-success{% else %}badge-danger{% endif %}">{{ info.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Amazon SNS Notifications</h3>
+        <span class="badge {% if sns_health.healthy %}badge-success{% elif not sns_health.configured %}badge-warning{% else %}badge-danger{% endif %}">{{ sns_health.status }}</span>
+      </div>
+      <div class="card-body">
+        <div class="health-item">
+          <span class="text-muted">Region</span>
+          <strong>{{ sns_health.region }}</strong>
+        </div>
+        <div class="health-item">
+          <span class="text-muted">Topic Configured</span>
+          <strong>{{ 'Yes' if sns_health.configured else 'No' }}</strong>
+        </div>
+        {% if sns_health.healthy %}
+          <div class="health-item">
+            <span class="text-muted">Confirmed Subscriptions</span>
+            <strong>{{ sns_health.subscriptions_confirmed }}</strong>
+          </div>
+        {% endif %}
+        <p class="text-soft mt-1 mb-0" style="font-size:0.84rem;">{{ sns_health.detail }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Recent Activity Logs</h3>
+      <div style="display:flex;align-items:center;gap:0.65rem;">
+        <span class="badge badge-info">{{ log_summary.total }} recorded</span>
+        <a href="{{ url_for('admin.logs') }}" class="btn btn-outline btn-sm">View Full Logs &rarr;</a>
+      </div>
+    </div>
+    {% if recent_logs %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Level</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in recent_logs %}
+              <tr>
+                <td class="mono" style="white-space:nowrap;">{{ entry.timestamp }}</td>
+                <td>
+                  <span class="badge {% if entry.level == 'ERROR' %}badge-danger{% elif entry.level == 'WARNING' %}badge-warning{% else %}badge-info{% endif %}">{{ entry.level }}</span>
+                </td>
+                <td class="mono">{{ entry.action }}</td>
+                <td>
+                  <div>{{ entry.actor_email }}</div>
+                  <div class="text-soft" style="font-size:0.76rem;">{{ entry.actor_role }}</div>
+                </td>
+                <td style="font-size:0.86rem;">{{ entry.details }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No activity recorded yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

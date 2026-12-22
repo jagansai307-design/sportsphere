@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}All Bookings | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container page-header-row">
+    <div>
+      <h1>Platform Bookings</h1>
+      <p>Complete audit list of ticket orders across SportSphere.</p>
+    </div>
+    <div style="background:rgba(255,255,255,0.1);padding:0.65rem 1.1rem;border-radius:var(--radius-sm);font-size:0.9rem;">
+      Confirmed Revenue: <strong style="color:#6ee7b7;font-size:1.1rem;">{{ total_revenue | currency }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <nav class="subnav" aria-label="Admin navigation">
+    <a href="{{ url_for('admin.dashboard') }}">Overview</a>
+    <a href="{{ url_for('admin.users') }}">Users</a>
+    <a href="{{ url_for('admin.events') }}">Events</a>
+    <a href="{{ url_for('admin.bookings') }}" class="active">Bookings ({{ rows | length }})</a>
+    <a href="{{ url_for('admin.logs') }}">Health &amp; Logs</a>
+  </nav>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>All Transactions</h3>
+    </div>
+    {% if rows %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Attendee</th>
+              <th>Event</th>
+              <th>Tickets</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              {% set b = row.booking %}
+              {% set u = row.attendee %}
+              {% set e = row.event %}
+              <tr>
+                <td class="mono">{{ b.booking_id }}</td>
+                <td>
+                  <strong>{{ u.name if u else b.user_id }}</strong>
+                  {% if u %}<div class="text-soft" style="font-size:0.78rem;">{{ u.email }}</div>{% endif %}
+                </td>
+                <td>{{ e.title if e else b.event_id }}</td>
+                <td><strong>{{ b.tickets_count }}</strong></td>
+                <td><strong>{{ b.total_amount | currency }}</strong></td>
+                <td><span class="badge {% if b.booking_status == 'CONFIRMED' %}badge-success{% else %}badge-danger{% endif %}">{{ b.booking_status }}</span></td>
+                <td style="font-size:0.82rem;">{{ b.timestamp | pretty_date }}</td>
+                <td class="text-right">
+                  <div class="table-actions" style="justify-content:flex-end;">
+                    <a href="{{ url_for('attendee.booking_receipt', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">Receipt</a>
+                    {% if b.booking_status == 'CONFIRMED' %}
+                      <form method="POST" action="{{ url_for('attendee.cancel_booking', booking_id=b.booking_id) }}" class="inline-form" data-confirm="Cancel booking {{ b.booking_id }} and release seats?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="redirect_to" value="admin">
+                        <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No bookings recorded yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

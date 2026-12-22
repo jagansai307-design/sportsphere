@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <h1>Welcome back</h1>
+    <p class="auth-sub">Sign in to manage bookings, organize events, or oversee SportSphere.</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label for="email" class="form-label">Email Address</label>
+        <input type="email" id="email" name="email" value="{{ email or '' }}" class="form-control" placeholder="you@example.com" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+          <button type="button" class="pw-toggle" data-pw-toggle="password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg mt-1">Sign In</button>
+    </form>
+
+    <p class="text-muted mt-3 mb-0" style="text-align:center;font-size:0.9rem;">
+      New to SportSphere? <a href="{{ url_for('auth.register') }}" style="font-weight:600;">Create an account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
